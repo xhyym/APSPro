@@ -39,7 +39,8 @@ export function MemeDetailModal({
       const blob = await fetchBlob();
       await copyImageBlob(blob);
       onDownloadTracked(meme);
-      onToast("已复制图片，直接 Ctrl+V 粘贴到微信即可！");
+      // 剪贴板不支持 GIF 写入，复制的是第一帧；动图要保留动画只能下载
+      onToast(blob.type === "image/gif" ? "已复制动图第一帧，需要完整动图请点下载" : "已复制图片，直接 Ctrl+V 粘贴到微信即可！");
     } catch (err) {
       onToast(err instanceof Error ? err.message : "复制失败，请点击下载原图");
     } finally {

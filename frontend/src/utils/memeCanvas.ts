@@ -55,7 +55,30 @@ export async function copyImageBlob(blob: Blob): Promise<void> {
   if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
     throw new Error("当前浏览器不支持直接复制图片，请点击下载或长按保存");
   }
-  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+  // 剪贴板只接受浏览器支持的 MIME 类型（Chrome/Safari 实测仅 PNG），
+  // 且 ClipboardItem 的 key 必须与 blob.type 一致，否则 write() 直接报错。
+  // 因此非 PNG 图片先经 canvas 转成 PNG 再写入。
+  const pngBlob = await toPngBlob(blob);
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+}
+
+async function toPngBlob(blob: Blob): Promise<Blob> {
+  if (blob.type === "image/png") return blob;
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const img = await loadImage(objectUrl);
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth || 512;
+    canvas.height = img.naturalHeight || 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("浏览器不支持 Canvas");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((out) => (out ? resolve(out) : reject(new Error("图片转换失败"))), "image/png");
+    });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
