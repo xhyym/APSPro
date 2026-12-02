@@ -1,0 +1,16 @@
+services:
+  memepop-backend:
+    build: .
+    container_name: memepop-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8610:8610"
+    volumes:
+      - ./storage:/app/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8610/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: #f5f7fa;
+    color: #131629;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+}
+
+.grid-paper {
+  background-image:
+    linear-gradient(to right, rgba(19, 22, 41, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(19, 22, 41, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dot-pattern {
+  background-image: radial-gradient(rgba(19, 22, 41, 0.14) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+}
+
+.checker-bg {
+  background-image:
+    linear-gradient(45deg, #eef2f7 25%, transparent 25%),
+    linear-gradient(-45deg, #eef2f7 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eef2f7 75%),
+    linear-gradient(-45deg, transparent 75%, #eef2f7 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 0 7px, 7px -7px, -7px 0px;
+}
+
+.hl-mint {
+  background-image: linear-gradient(transparent 58%, #2ceaa3 58%, #2ceaa3 92%, transparent 92%);
+  padding: 0 4px;
+}
