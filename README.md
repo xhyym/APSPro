@@ -32,7 +32,9 @@ pnpm dev
 
 ## 前端部署到 Cloudflare Workers（Git 自动构建）
 
-前端目录自带 `wrangler.jsonc`（静态资源 + SPA 回退，`assets.directory = ./dist`），推送 `master` 后由 Workers Builds 自动构建部署。
+前端以 Worker 形式部署：`src/worker.ts` 负责把 `/api/*`、`/media/*` 反向代理到后端，其余路径由静态资源 + SPA 回退处理。推送 `master` 后由 Workers Builds 自动构建部署。
+
+浏览器只与 Worker 同源通信（`https://<worker 域名>/api/...`），再由 Worker 转发到后端。这样后端可以是 `http://` 或非标端口，不会触发浏览器的 mixed content 拦截，也不需要配置 CORS。
 
 Cloudflare Dashboard → Workers & Pages → `memepop-worker` → **Settings → Build** 需要保持：
 
@@ -46,13 +48,23 @@ Cloudflare Dashboard → Workers & Pages → `memepop-worker` → **Settings →
 
 - Dashboard 里的 Worker 名必须与 `frontend/wrangler.jsonc` 的 `name` 完全一致（当前为 `memepop-worker`），否则构建失败。
 - pnpm 版本由 `frontend/package.json` 的 `packageManager` 字段钉死为 `pnpm@9.10.0`；不要添加 `pnpm-workspace.yaml`（pnpm 9 要求它包含 `packages` 字段，否则安装直接报错）。
-- 构建变量里设置 `VITE_API_BASE_URL=https://你的后端域名`（留空则前端请求同域的 `/api`，仅本地 vite proxy 场景可用）。
 - 构建命令必须填：Workers Builds 不会读取 `wrangler.jsonc` 里的 `build.command`，留空会导致 `dist/` 不存在、`wrangler deploy` 报 `assets.directory does not exist`。
+- **后端地址**在 `frontend/wrangler.jsonc` 的 `vars.API_UPSTREAM` 里配置（当前 `http://yxzsai.com:18610`），改完 push 即生效。
+- 构建变量 `VITE_API_BASE_URL` **留空或不设**：前端默认请求同域的 `/api`，由 Worker 代理。如果设了它，前端会绕过代理直连后端，HTTPS 页面调 HTTP 后端会被浏览器拦截。
+
+### 本地调试代理
+
+```bash
+cd frontend
+pnpm build && npx wrangler dev
+```
+
+`wrangler dev` 会在本机启动 Worker，`/api/*` 按 `API_UPSTREAM` 转发。注意本机 DNS 对后端域名的解析结果可能与公网不同。
 
 ### 后端需要配套的配置
 
-- `CORS_ORIGINS` 必须包含前端的正式域名（`https://你的域名` 以及 `*.workers.dev` 预览域名），否则浏览器会拦截跨域请求。
-- `PUBLIC_BASE_URL` 必须是对外可访问的后端地址（`https://api.你的域名`）。接口返回的图片地址是 `{PUBLIC_BASE_URL}/media/...` 的绝对路径，填成内网 IP 会导致前端图片全部加载失败。
+- `PUBLIC_BASE_URL` / `R2_PUBLIC_BASE_URL` 必须是对外可访问的 HTTPS 地址：接口返回的图片地址是绝对路径，浏览器会直接加载它（不经过 Worker 代理）。
+- 同源部署下浏览器请求不跨域，`CORS_ORIGINS` 仅在需要本地开发（`http://localhost:5610`）直连后端时需要。
 
 ## 接入真实 AI 生图模型
 

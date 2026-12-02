@@ -2,8 +2,17 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "memepop-worker",
   "compatibility_date": "2026-12-02",
+  // 同源反向代理：/api/* 与 /media/* 转发到后端，其余路径走静态资源。
+  // 上游用 http 非标端口即可，Worker 出站不受浏览器 mixed content 限制。
+  "main": "src/worker.ts",
+  "vars": {
+    "API_UPSTREAM": "http://yxzsai.com:18610"
+  },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // /api 与 /media 一定先进脚本；其余路径静态资源优先，未命中再走 SPA 回退
+    "run_worker_first": ["/api/*", "/media/*"],
     "not_found_handling": "single-page-application"
   }
 }
